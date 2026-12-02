@@ -1283,6 +1283,13 @@ class RvxWorkspace():
     else:
       self.devkit.add_log(f'Wrong FPGA name: {target_imp_class}', 'error', is_user=True)
     self.devkit.check_log()
+    if 'INCLUDE_QSPI_FLASH' in self._get_hw_define_dict(platform_name):
+      self.devkit.add_new_job('qspi_flash_check', True, 'start')
+      if 'FLASH_IS_QSPI' in self.imp_class.get_flash_var_dict(target_imp_class):
+        self.devkit.add_log('', 'done', is_user=True)
+      else:
+        self.devkit.add_log(f'{target_imp_class} does not support QSPI flash, but the platform includes include_qspi_flash', 'error', is_user=True)
+      self.devkit.check_log()
     imp_instance_path = self.platform_imp_fpga_dir(platform_name, target_imp_class, imp_instance_path)
     self.devkit.set_gitignore('all', imp_instance_path)
     self.imp_fpga_module(platform_name, target_imp_class, imp_instance_path)
