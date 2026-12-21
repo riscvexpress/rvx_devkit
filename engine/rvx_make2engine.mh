@@ -23,9 +23,6 @@ BY_GUI ?= false
 ifdef ENGINE_CMD_LIST
 ENGINE_USER_CMD_LIST = ${ENGINE_CMD_LIST}
 endif
-ifdef RUN_APP_CMD_LIST
-ENGINE_USER_CMD_LIST+= run_gui
-endif
 ENGINE_USER_CMD_LIST+= gitadd gitadd_rc
 
 ENGINE_USER_CMD_ADV_LIST ?=
@@ -64,12 +61,6 @@ engine_cmd:
 # bgui #
 ########
 
-ifdef GUI_CMD_PARA_LIST
-GUI_CMD_PARA_ARG=-cp ${GUI_CMD_PARA_LIST}
-else
-GUI_CMD_PARA_ARG=
-endif
-
 ifdef GUI_FONT_SIZE
 GUI_FONT_ARG=-f ${GUI_FONT_SIZE}
 else
@@ -78,14 +69,7 @@ endif
 
 GUI_TYPE_LIST =
 
-ifdef RUN_APP_CMD_LIST
-
-GUI_TYPE_LIST+= run
-
-_open_gui_run:
-	@${PYTHON3_CMD} ${RVX_DEVKIT_HOME}/util/run_app_gui.py -p ${CURDIR} -a ${APP_LIST} -c ${RUN_APP_CMD_LIST} ${GUI_FONT_ARG}
-
-endif
+GUI_TERMINAL_CMD_LIST ?=
 
 ifndef ENGINE_CMD_LIST
 
@@ -105,13 +89,33 @@ endif
 
 _check_gui:
 
+_gui_info:
+	@echo "RVX_GUI_CMD=${GUI_USER_CMD_LIST}"
+	@echo "RVX_GUI_CMD_ALL=${GUI_USER_CMD_ALL_LIST}"
+	@echo "RVX_GUI_CMD_PARA=${GUI_CMD_PARA_LIST}"
+	@echo "RVX_GUI_FONT=${GUI_FONT_SIZE}"
+	@echo "RVX_GUI_TERM_CMD=${GUI_TERMINAL_CMD_LIST}"
+ifdef RUN_APP_CMD_LIST
+	@echo "RVX_GUI_APP=${APP_LIST}"
+	@echo "RVX_GUI_APP_CMD=${RUN_APP_CMD_LIST}"
+endif
+
+ifeq (${GUI_DETACH},1)
+GUI_DETACH_ARG=--detach
+else
+GUI_DETACH_ARG=
+endif
+
 _open_gui_cmd:
-	@${PYTHON3_CMD} ${RVX_DEVKIT_HOME}/util/run_brief_gui.py -p ${CURDIR} -c ${GUI_USER_CMD_LIST} ${GUI_CMD_PARA_ARG} ${GUI_FONT_ARG}
+	@${PYTHON3_CMD} ${RVX_DEVKIT_HOME}/util/run_brief_gui.py -p ${CURDIR} ${GUI_FONT_ARG} ${GUI_DETACH_ARG}
 
 _open_gui_cmd_adv:
-	@${PYTHON3_CMD} ${RVX_DEVKIT_HOME}/util/run_brief_gui.py -p ${CURDIR} -c ${GUI_USER_CMD_ALL_LIST} ${GUI_CMD_PARA_ARG} ${GUI_FONT_ARG} --adv
+	@${PYTHON3_CMD} ${RVX_DEVKIT_HOME}/util/run_brief_gui.py -p ${CURDIR} ${GUI_FONT_ARG} ${GUI_DETACH_ARG} --adv
 
 bgui: gui.cmd
+
+gui:
+	@${PYTHON3_CMD} ${RVX_DEVKIT_HOME}/util/run_qt_gui.py -p ${CURDIR} ${GUI_FONT_ARG} --detach
 
 endif
 

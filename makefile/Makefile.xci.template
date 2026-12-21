@@ -26,7 +26,7 @@ FPGA_NAME="${FPGA_NAME}"
 PROJECT_DIR="${PROJECT_NAME}"
 PROJECT_FILE=./${PROJECT_DIR}/"${PROJECT_NAME}".xpr
 
-XCI_LIST = $(shell ${PYTHON3_CMD} ${RVX_UTIL_HOME}/os_util.py dir_list ${CURDIR}/xci )
+XCI_LIST = $(notdir $(patsubst %/,%,$(wildcard ${CURDIR}/xci/*/)))
 
 VIVADO=vivado
 

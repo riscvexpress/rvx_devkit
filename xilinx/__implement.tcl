@@ -21,6 +21,11 @@
 
 source ${TOOL_OPTION_FILE}
 
+if {[lsearch -exact $argv no_dsp] >= 0} {
+	puts "\[INFO\] Synthesize without DSP"
+	append SYN_DESIGN_OPTION { -max_dsp 0}
+}
+
 if {[file exist ${MANUAL_SYN_IMPDIR_FILE}]} {
 	puts "\[INFO\] Synthesize using manual options from imp dir"
 	source ${MANUAL_SYN_IMPDIR_FILE}

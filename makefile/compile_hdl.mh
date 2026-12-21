@@ -83,6 +83,7 @@ _view:
 _check:
 	@${PYTHON3_CMD} ${RVX_DEVKIT_HOME}/util/analyze_hdlsim_log.py -tool ${RTL_SIMULATOR} -i ${CURDIR}
 
+# DO NOT remove export_common_rtl and export_sim_rtl: needed for SoC integration
 export_common_rtl:
 	@${PYTHON3_CMD} ${RVX_UTIL_HOME}/export_files.py -s $(SRC_FILE_LIST) $(LIB_DIR_LIST) $(SRC_DIR_LIST) -ext .v .sv .vhd .vhdl -o ${EXPORT_DIR}/src
 	@${PYTHON3_CMD} ${RVX_UTIL_HOME}/export_files.py -s $(INC_DIR_LIST) -o ${EXPORT_DIR}/include

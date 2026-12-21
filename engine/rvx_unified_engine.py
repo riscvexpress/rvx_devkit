@@ -86,18 +86,11 @@ if __name__ == '__main__':
     if False:
       pass
     elif cmd_list[1]=='cmd':
-      run_shell_cmd_with_terminal(cmd='make --no-print-directory _open_gui_cmd', cwd=imp_instance_path)
+      run_shell_cmd(cmd='make --no-print-directory _open_gui_cmd GUI_DETACH=1', cwd=imp_instance_path, stdout=None, stderr=None)
     elif cmd_list[1]=='cmdadv':
-      run_shell_cmd_with_terminal(cmd='make --no-print-directory _open_gui_cmd_adv', cwd=imp_instance_path)
-    elif cmd_list[1]=='run':
-      run_shell_cmd_with_terminal(cmd='make --no-print-directory _open_gui_run', cwd=imp_instance_path)
+      run_shell_cmd(cmd='make --no-print-directory _open_gui_cmd_adv GUI_DETACH=1', cwd=imp_instance_path, stdout=None, stderr=None)
     else:
       assert 0, cmd_list
-  
-  elif cmd_list[1]=='run_gui':
-    is_cmd_not_related_to_workspace = True
-    #execute_shell_cmd(cmd='make gui.run', cwd=imp_instance_path, runs_in_background=True)
-    run_shell_cmd_with_terminal(cmd='make gui.run', cwd=imp_instance_path)
   
   elif cmd_list[1].startswith('gitadd'):
     is_cmd_not_related_to_workspace = True
@@ -404,6 +397,10 @@ if __name__ == '__main__':
 
     elif cmd_list[1]=='__imp':
       rvx_workspace.imp_fpga___imp(platform_name, args.target_imp_class, imp_instance_path)
+    elif cmd_list[1]=='__imp_no_dsp':
+      rvx_workspace.imp_fpga___imp(platform_name, args.target_imp_class, imp_instance_path, False)
+    elif cmd_list[1]=='imp_no_dsp':
+      rvx_workspace.imp_fpga_imp(platform_name, args.target_imp_class, imp_instance_path, False)
     elif cmd_list[1]=='imp':
       if len(cmd_list)==2:
         rvx_workspace.imp_fpga_imp(platform_name, args.target_imp_class, imp_instance_path)
@@ -451,14 +448,16 @@ if __name__ == '__main__':
         rvx_workspace.imp_fpga_dump_unified_flash_image(platform_name, args.target_imp_class, imp_instance_path)
       elif cmd_list[2]=='flash_fs_raw':
         rvx_workspace.imp_fpga_dump_flash_fs_raw(platform_name, args.target_imp_class, imp_instance_path)
-      elif cmd_list[2]=='flash_fs':
-        rvx_workspace.imp_fpga_dump_flash_fs(platform_name, args.target_imp_class, imp_instance_path)
       else:
         assert 0, cmd_list
 
     elif cmd_list[1]=='flash_fs':
       if cmd_list[2]=='write':
         rvx_workspace.imp_fpga_write_flash_fs(platform_name, args.target_imp_class, imp_instance_path)
+      elif cmd_list[2]=='dump':
+        rvx_workspace.imp_fpga_dump_flash_fs(platform_name, args.target_imp_class, imp_instance_path)
+      elif cmd_list[2] in ('enable', 'disable'):
+        rvx_workspace.imp_fpga_set_flash_fs(args.target_imp_class, imp_instance_path, cmd_list[2]=='enable')
       else:
         assert 0, cmd_list
 

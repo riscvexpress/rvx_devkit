@@ -7,7 +7,7 @@ ENGINE_USER_CMD_LIST=compile_test compile_test_all compile_check app_list view v
 ENGINE_USER_CMD_ADV_LIST=
 ENGINE_SYSTEM_CMD_LIST=build after_build clean_build script compile_rtl_normal compile_rtl_debug compile_rtl_debug_init run_rtl debug_rtl run debug debug_view debug_init path
 ENGINE_PARA= -p ${PLATFORM_NAME} $(if ${APP_NAME},-a ${APP_NAME}) -tic ${TARGET_IMP_CLASS} -bm ${BUILD_MODE} -imp_dir ${CURDIR}
-APP_LIST = $(shell ${PYTHON3_CMD} ${RVX_UTIL_HOME}/os_util.py dir_list ${ENGINE_WS}/${PLATFORM_NAME}/app )
+APP_LIST = $(notdir $(patsubst %/,%,$(wildcard ${ENGINE_WS}/${PLATFORM_NAME}/app/*/)))
 RUN_APP_CMD_LIST=build rebuild clean all reall debug redebug debug_init edit
 include ${RVX_DEVKIT_HOME}/engine/rvx_make2engine.mh
 

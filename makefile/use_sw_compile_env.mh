@@ -31,7 +31,7 @@ endif
 -include ${PLATFORM_DIR}/arch/ssw/env/set_memory.mh
 
 APP_BASE_DIR = ${PLATFORM_DIR}/app
-APP_LIST = $(shell ${PYTHON3_CMD} ${RVX_UTIL_HOME}/os_util.py dir_list ${ENGINE_WS}/${PLATFORM_NAME}/app )
+APP_LIST = $(notdir $(patsubst %/,%,$(wildcard ${ENGINE_WS}/${PLATFORM_NAME}/app/*/)))
 
 var:
 	@echo ${PLATFORM_NAME}

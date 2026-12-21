@@ -1,0 +1,118 @@
+{
+  "spec_group": [
+    {
+      "group": "Core",
+      "define": [
+        {"name": "num_core_user", "kind": "int", "default": "1", "help": "number of user cores"},
+        {"name": "num_core_worker", "kind": "int", "default": "0", "help": "number of worker cores"},
+        {"name": "num_lock_user", "kind": "int", "default": "0", "help": "number of locks for multicore (1 if single core)"},
+        {"name": "num_barrier_user", "kind": "int", "default": "0", "help": "number of barriers for multicore (1 if single core)"}
+      ]
+    },
+    {
+      "group": "Memory",
+      "define": [
+        {"name": "sram_size", "kind": "byte", "default": "0", "help": "SRAM capacity (e.g. 128kB)"},
+        {"name": "sram_cell_size", "kind": "byte", "default": "sram_size", "help": "SRAM cell capacity (max 256kB)"},
+        {"name": "sram_cell_width", "kind": "int", "default": "0", "help": "SRAM cell width"},
+        {"name": "sram_port_width", "kind": "int", "default": "0", "help": "SRAM port width"},
+        {"name": "include_slow_dram", "kind": "bool", "default": "False", "help": "slow DRAM (exclusive with fast DRAM)"},
+        {"name": "include_fast_dram", "kind": "bool", "default": "False", "help": "fast DRAM, on some FPGAs only (exclusive with slow DRAM)"},
+        {"name": "include_spi_flash", "kind": "bool", "default": "False", "help": "SPI flash"}
+      ]
+    },
+    {
+      "group": "Interrupt",
+      "define": [
+        {"name": "include_timer", "kind": "bool", "default": "False", "help": "timer interrupt"},
+        {"name": "include_plic", "kind": "bool", "default": "False", "help": "interrupt controller (PLIC)"},
+        {"name": "include_user_interrupts", "kind": "bool", "default": "False", "help": "user interrupt sources"}
+      ]
+    },
+    {
+      "group": "Interface",
+      "define": [
+        {"name": "num_uart_readymade", "kind": "int", "default": "0", "help": "readymade UARTs"},
+        {"name": "num_spi_readymade", "kind": "int", "default": "0", "help": "readymade SPIs"},
+        {"name": "num_i2c_readymade", "kind": "int", "default": "0", "help": "readymade I2Cs"},
+        {"name": "num_uart_user", "kind": "int", "default": "0", "help": "user UARTs"},
+        {"name": "num_spi_user", "kind": "int", "default": "0", "help": "user SPIs"},
+        {"name": "num_i2c_user", "kind": "int", "default": "0", "help": "user I2Cs"},
+        {"name": "num_led_checker", "kind": "int", "default": "0", "help": "LED checkers"},
+        {"name": "num_switch_slide_readymade", "kind": "int", "default": "0", "help": "readymade slide switches"}
+      ]
+    },
+    {
+      "group": "Display / Sensor",
+      "define": [
+        {"name": "include_oled_bw", "kind": "bool", "default": "False", "help": "Pmod monochrome OLED"},
+        {"name": "include_oled_rgb", "kind": "bool", "default": "False", "help": "Pmod color OLED"},
+        {"name": "include_arducam", "kind": "bool", "default": "False", "help": "Arducam"}
+      ]
+    },
+    {
+      "group": "Communication",
+      "define": []
+    },
+    {
+      "group": "Accelerator",
+      "define": [
+        {"name": "include_dma", "kind": "bool", "default": "False", "help": "DMA"},
+        {"name": "include_edge_video_system", "kind": "bool", "default": "False", "help": "edge video system"},
+        {"name": "include_florian", "kind": "bool", "default": "False", "help": "florian"}
+      ]
+    }
+  ],
+  "kind_type_attr": {
+    "bool": "bool",
+    "dec": "dec"
+  },
+  "forbidden_spec": ["include_oled", "num_gpio_user"],
+  "exclusive_spec": [
+    ["include_slow_dram", "include_fast_dram"]
+  ],
+  "main_core_name": "i_main_core",
+  "core_library": ["rvc_orca", "rvc_orca_cache", "rvc_orca_plus", "rvc_rocket_big", "rvc_rocket_opt"],
+  "ip_library": ["user_slaveif_apb", "user_slaveif_apb_clkin", "user_slaveif_apb_clkout", "user_slaveif_ahb_clkin", "user_slaveif_ahb_clkout", "user_slaveif_axi_clkout", "user_slaveif_axi4l_clkin", "user_slaveif_tlul_clkin", "user_slaveif_tlot_clkin", "user_masterif_axi_clkin", "user_masterif_axi_clkout", "user_masterif_axi4_clkin", "user_masterif_ahb_clkin", "user_masterif_ahb_clkout", "user_masterif_xmi_clkin", "user_masterif_xmi_clkout", "user_masterif_moi_clkin", "user_mmiox", "user_mmiox1", "user_ddr3", "user_ddr4", "sram_xmi", "dca_matrix_mac_mmiox_mlsu", "dca_neugemm_mmiox_mlsu", "trvp_spi_host"],
+  "builtin_clock": ["clk_core", "clk_noc", "clk_system"],
+  "clock_name": ["clk_system", "clk_core", "clk_noc", "clk_dca_core"],
+  "clock_type": ["dec", "equal", "external"],
+  "value_type": ["", "bool", "dec", "hex", "byte"],
+  "sw_define": {
+    "caching_most": "bool",
+    "caching_all": "bool",
+    "caching_safe": "bool",
+    "caching_none": "bool",
+    "use_profiling": "bool",
+    "silent_for_profiling": "bool",
+    "use_reuse_memory_allocator": "bool",
+    "stack_size": "hex",
+    "use_large_ram_manually": "bool",
+    "use_dram_manually": "bool",
+    "dram_actual_size": "byte",
+    "assert_when_malloc_fails": "bool",
+    "use_simple_garbage_collector": "bool",
+    "use_sw_barrier": "bool",
+    "use_tcaching": "bool",
+    "use_florian_sp": "bool",
+    "use_florian_dp": "bool"
+  },
+  "sim_define": {
+    "simulate_spi_flash": "bool",
+    "simulate_spi": "bool",
+    "simulate_i2c": "bool",
+    "simulate_sdram_behavior": "bool",
+    "simulate_offchip_mram_behavior": "bool",
+    "simulate_ext_mram_behavior": "bool",
+    "simulate_c2c_self": "bool",
+    "sim_large_ram_size": "",
+    "record_top": ""
+  },
+  "experimental": [],
+  "new_platform": {
+    "main_core": "rvc_orca",
+    "spec": [
+      {"name": "sram_size", "value": "128kB"}
+    ]
+  }
+}

@@ -82,7 +82,7 @@ class RvxImpClass():
         result = result.get('fpga_info')
     return result
 
-  def get_flash_var_dict(self, imp_name:str):
+  def get_flash_var_dict(self, imp_name:str, uses_fs:bool = True):
     result = {}
     imp_class_info = self.get_imp_class_info(imp_name)
     flash = imp_class_info.get('flash') if imp_class_info else None
@@ -113,11 +113,25 @@ class RvxImpClass():
                         ('fs_size', 'FLASH_FS_SIZE')):
         if tag in layout:
           result[name] = layout[tag]
+      if not uses_fs:
+        RvxImpClass.give_fs_to_binary(result)
     return result
 
-  def generate_flash_info_tcl(self, imp_name:str):
+  @staticmethod
+  def give_fs_to_binary(var_dict:dict):
+    if 'FLASH_FS_BASEADDR' not in var_dict:
+      return
+    fs_base_addr = int(var_dict.pop('FLASH_FS_BASEADDR'), 0)
+    fs_size = int(var_dict.pop('FLASH_FS_SIZE'), 0)
+    if 'FLASH_BINARY_SIZE' in var_dict:
+      binary_base_addr = int(var_dict.get('FLASH_BINARY_BASEADDR', '0'), 0)
+      binary_size = int(var_dict['FLASH_BINARY_SIZE'], 0)
+      if binary_base_addr + binary_size == fs_base_addr:
+        var_dict['FLASH_BINARY_SIZE'] = hex(binary_size + fs_size)
+
+  def generate_flash_info_tcl(self, imp_name:str, uses_fs:bool = True):
     line_list = []
-    for name, value in self.get_flash_var_dict(imp_name).items():
+    for name, value in self.get_flash_var_dict(imp_name, uses_fs).items():
       if name=='FLASH_DEVICE':
         value = f'"{value}"'
       line_list.append(f'set {name} {1 if value is None else value}')

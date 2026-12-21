@@ -30,7 +30,6 @@ PLATFORM_DIR = $(abspath ${CURDIR}/../..)
 UTIL_DIR = ${PLATFORM_DIR}/util
 FAKEFIE_DIR = ${UTIL_DIR}/fakefile
 RESULT_DIR = ${UTIL_DIR}/generated/ssw/npx
-SSW_INFO_FILE = ${PLATFORM_DIR}/arch/ssw/src/ssw_info.h
 
 APP_CFG_DIR ?= ${CURDIR}/app
 APP_CFG_DIR_ABS = $(abspath ${APP_CFG_DIR})
@@ -65,11 +64,15 @@ check_train_home:
 app_list:
 	@echo ${ALL_APP_CFG_NAME_LIST}
 
+# e.g. make gui CFG_FILE=./app/mnist_app.snn.jsonc
+gui: check_train_home
+	@cd ${SNN_FORGE_HOME} && make --no-print-directory gui APP_CFG_DIR="${APP_CFG_DIR_ABS}" $(if ${CFG_FILE},CFG_FILE="$(abspath ${CFG_FILE})")
+
 all: ${ALL_APP_CFG_NAME_LIST}
 
 ${ALL_APP_CFG_NAME_LIST}:%: check_train_home %.train %.after_train
 
-$(addsuffix .after_train, ${ALL_APP_CFG_NAME_LIST}):%.after_train: %.riscv %.sample %.opt %.gen_file
+$(addsuffix .after_train, ${ALL_APP_CFG_NAME_LIST}):%.after_train: %.riscv %.sample %.gen_file
 
 $(addsuffix .train, ${ALL_APP_CFG_NAME_LIST}):%.train:
 ifdef SNN_FORGE_HOME
@@ -100,9 +103,6 @@ ifdef SNN_FORGE_HOME
 	cd ${SNN_FORGE_HOME} && make --no-print-directory tv CFG_FILE="${APP_CFG_DIR_ABS}/$(*)${APP_CFG_SUFFIX}" RESULT_DIR=${PARA_DIR_ABS} NUM_SAMPLE=${NUM_SAMPLE}
 endif
 
-$(addsuffix .opt, ${ALL_APP_CFG_NAME_LIST}):%.opt:
-	@cd ${RVX_DEVKIT_HOME}/util && ${PYTHON3_CMD} ./generate_npx_operator_info.py -cfg "${APP_CFG_DIR_ABS}/$(*)${APP_CFG_SUFFIX}" -ssw_info ${SSW_INFO_FILE} -o ${PARA_DIR_ABS} -s .operator
-
 $(addsuffix .gen_file, ${ALL_APP_CFG_NAME_LIST}):%.gen_file: %.clean_generated
 	@cd ${UTIL_DIR} && make --no-print-directory fakefile
 	@cd ${UTIL_DIR} && make --no-print-directory generated
@@ -118,11 +118,11 @@ $(addsuffix .clean_generated, ${ALL_APP_CFG_NAME_LIST}):%.clean_generated:
 clean_generated:
 	@cd ${RESULT_DIR}/.. && rm -rf npx
 
-$(addsuffix .only, ${ALL_APP_CFG_NAME_LIST}):%.only: clean_generated %.train %.riscv %.sample %.opt %.gen_file
+$(addsuffix .only, ${ALL_APP_CFG_NAME_LIST}):%.only: clean_generated %.train %.riscv %.sample %.gen_file
 
-$(addsuffix .verify, ${ALL_APP_CFG_NAME_LIST}):%.verify: %.clean_generated %.train %.riscv %.tv %.opt %.gen_file
+$(addsuffix .verify, ${ALL_APP_CFG_NAME_LIST}):%.verify: %.clean_generated %.train %.riscv %.tv %.gen_file
 
-$(addsuffix .verify_only, ${ALL_APP_CFG_NAME_LIST}):%.verify_only: clean_generated %.train %.riscv %.tv %.opt %.gen_file
+$(addsuffix .verify_only, ${ALL_APP_CFG_NAME_LIST}):%.verify_only: clean_generated %.train %.riscv %.tv %.gen_file
 
 $(addsuffix .train_new, ${ALL_APP_CFG_NAME_LIST}):%.train_new: %.reset %.train
 

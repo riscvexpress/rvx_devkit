@@ -1283,13 +1283,6 @@ class RvxWorkspace():
     else:
       self.devkit.add_log(f'Wrong FPGA name: {target_imp_class}', 'error', is_user=True)
     self.devkit.check_log()
-    if 'INCLUDE_QSPI_FLASH' in self._get_hw_define_dict(platform_name):
-      self.devkit.add_new_job('qspi_flash_check', True, 'start')
-      if 'FLASH_IS_QSPI' in self.imp_class.get_flash_var_dict(target_imp_class):
-        self.devkit.add_log('', 'done', is_user=True)
-      else:
-        self.devkit.add_log(f'{target_imp_class} does not support QSPI flash, but the platform includes include_qspi_flash', 'error', is_user=True)
-      self.devkit.check_log()
     imp_instance_path = self.platform_imp_fpga_dir(platform_name, target_imp_class, imp_instance_path)
     self.devkit.set_gitignore('all', imp_instance_path)
     self.imp_fpga_module(platform_name, target_imp_class, imp_instance_path)
@@ -1350,6 +1343,9 @@ class RvxWorkspace():
     #self.imp_fpga_after_build(platform_name, 'flash_server', target_imp_class, build_mode, imp_instance_path)
     self.imp_fpga_build(platform_name, app_name, target_imp_class, build_mode)
     self.imp_fpga_after_build(platform_name, app_name, target_imp_class, build_mode, imp_instance_path)
+    #
+    if not self.is_printf_running():
+      self.imp_fpga_printf_check(target_imp_class, imp_instance_path, asserts_when_error=False)
     #
     assert (imp_instance_path/'program_flash_server.tcl').is_file(), '\"make flash_server\" first!'
     script = imp_instance_path / f'program_{app_name}.tcl'
@@ -1555,12 +1551,14 @@ class RvxWorkspace():
       result = True
     return result
 
-  def imp_fpga___imp(self, platform_name:str, target_imp_class:str, imp_instance_path:Path):
+  def imp_fpga___imp(self, platform_name:str, target_imp_class:str, imp_instance_path:Path, uses_dsp:bool=True):
     vivado_imp_log = RvxWorkspace.imp_fpga_imp_log(imp_instance_path)
     remove_file(vivado_imp_log)
     self.imp_fpga_xci(platform_name, target_imp_class, imp_instance_path)
     self.imp_fpga_info(imp_instance_path)
     cmd = 'vivado -mode batch -source {0}'.format(self.devkit.get_devkit_path('xilinx','implement.tcl'))
+    if not uses_dsp:
+      cmd += ' -tclargs no_dsp'
     returncode = run_shell_cmd(cmd, imp_instance_path, stdout=None, stderr=None, asserts_when_error=False).returncode
     copy_file(imp_instance_path/'vivado.log', vivado_imp_log)
     copy_file(imp_instance_path/'set_path.tcl', RvxWorkspace.imp_fpga_result_path(imp_instance_path))
@@ -1568,12 +1566,12 @@ class RvxWorkspace():
     copy_directory(self._get_arch_path(platform_name), RvxWorkspace.imp_fpga_result_path(imp_instance_path) / self._get_arch_path(platform_name).name )
     self.imp_fpga_check_imp(imp_instance_path)    
 
-  def imp_fpga_imp(self, platform_name:str, target_imp_class:str, imp_instance_path:Path):
+  def imp_fpga_imp(self, platform_name:str, target_imp_class:str, imp_instance_path:Path, uses_dsp:bool=True):
     if self.devkit.is_called_by_gui or self.config.implements_fpga_in_terminal:
-      cmd = 'make --no-print-directory __imp'
+      cmd = 'make --no-print-directory ' + ('__imp' if uses_dsp else '__imp_no_dsp')
       run_shell_cmd_with_terminal(cmd, imp_instance_path)
     else:
-      self.imp_fpga___imp(platform_name, target_imp_class, imp_instance_path)
+      self.imp_fpga___imp(platform_name, target_imp_class, imp_instance_path, uses_dsp)
 
   def imp_fpga_imp_route_opt(self, imp_instance_path:Path):
     result_path = RvxWorkspace.imp_fpga_result_path(imp_instance_path)
@@ -1971,10 +1969,32 @@ class RvxWorkspace():
                    ('FLASH_INTERFACE_TYPE', fpga_info_dict['flash_interface_type']))
     configure_template_file(template_file, output_file, config_list)
 
-  def _imp_fpga_dump_flash_fs_chunks(self, name:str, target_imp_class:str, imp_instance_path:Path, extra_config_list:tuple):
+  def _imp_fpga_uses_flash_fs(self, imp_instance_path:Path):
+    flash_info_file = imp_instance_path / 'set_flash_info.tcl'
+    return (not flash_info_file.is_file()) or ('FLASH_FS_BASEADDR' in flash_info_file.read_text(encoding='utf8'))
+
+  def _imp_fpga_check_flash_fs(self, job_name:str, target_imp_class:str, imp_instance_path:Path):
     flash_var_dict = self.imp_class.get_flash_var_dict(target_imp_class)
     if 'FLASH_FS_BASEADDR' not in flash_var_dict:
-      self.__log_error(f'imp_fpga_dump_{name}', f'{target_imp_class} has no flash file system')
+      self.__log_error(job_name, f'{target_imp_class} has no flash file system')
+    if not self._imp_fpga_uses_flash_fs(imp_instance_path):
+      self.__log_error(job_name, 'flash file system is disabled. \"make flash_fs.enable\" first!')
+    return flash_var_dict
+
+  def imp_fpga_set_flash_fs(self, target_imp_class:str, imp_instance_path:Path, uses_fs:bool):
+    flash_var_dict = self.imp_class.get_flash_var_dict(target_imp_class)
+    if 'FLASH_FS_BASEADDR' not in flash_var_dict:
+      self.__log_error('imp_fpga_set_flash_fs', f'{target_imp_class} has no flash file system')
+    output_file = imp_instance_path / 'set_flash_info.tcl'
+    output_file.write_text(self.imp_class.generate_flash_info_tcl(target_imp_class, uses_fs), encoding='utf8')
+    flash_var_dict = self.imp_class.get_flash_var_dict(target_imp_class, uses_fs)
+    binary_base_addr = int(flash_var_dict.get('FLASH_BINARY_BASEADDR', '0'), 0)
+    binary_size = int(flash_var_dict.get('FLASH_BINARY_SIZE', '0'), 0)
+    print(f'flash file system {"enabled" if uses_fs else "disabled"}: binary region 0x{binary_base_addr:x}-0x{binary_base_addr+binary_size:x}')
+    print('rewrite the app to flash (make <app>.flash) to apply it to flash boot')
+
+  def _imp_fpga_dump_flash_fs_chunks(self, name:str, target_imp_class:str, imp_instance_path:Path, extra_config_list:tuple):
+    flash_var_dict = self._imp_fpga_check_flash_fs(f'imp_fpga_dump_{name}', target_imp_class, imp_instance_path)
     if not (imp_instance_path/'run_flash_server.tcl').is_file():
       self.__log_error(f'imp_fpga_dump_{name}', '\"make flash_server\" first!')
     dump_dir = self._imp_fpga_dump_dir(imp_instance_path, name)
@@ -2041,9 +2061,7 @@ class RvxWorkspace():
     print(f'Check {files_dir}')
 
   def imp_fpga_write_flash_fs(self, platform_name:str, target_imp_class:str, imp_instance_path:Path):
-    flash_var_dict = self.imp_class.get_flash_var_dict(target_imp_class)
-    if 'FLASH_FS_BASEADDR' not in flash_var_dict:
-      self.__log_error('imp_fpga_write_flash_fs', f'{target_imp_class} has no flash file system')
+    flash_var_dict = self._imp_fpga_check_flash_fs('imp_fpga_write_flash_fs', target_imp_class, imp_instance_path)
     if not (imp_instance_path/'run_flash_server.tcl').is_file():
       self.__log_error('imp_fpga_write_flash_fs', '\"make flash_server\" first!')
     if not os.environ.get('FILE'):

@@ -66,7 +66,7 @@ ifdef IMP_INSTANCE_DIR
 ENGINE_PARA+= -imp_dir ${IMP_INSTANCE_DIR}
 endif
 
-MAKEFILE_USER_CMD_LIST=test verify edit
+MAKEFILE_USER_CMD_LIST=test verify edit_xml
 MAKEFILE_USER_CMD_ADV_LIST=
 include ${RVX_DEVKIT_HOME}/engine/rvx_make2engine.mh
 
@@ -90,7 +90,7 @@ fpga: imp_fpga
 # chip #
 ########
 
-CHIP_LIST = $(shell ${PYTHON3_CMD} ${RVX_UTIL_HOME}/os_util.py dir_list ${ENGINE_WS}/../hwlib_chip )
+CHIP_LIST = $(notdir $(patsubst %/,%,$(wildcard ${ENGINE_WS}/../hwlib_chip/*/)))
 
 ${CHIP_LIST}:
 	@make imp_chip TARGET_IMP_CLASS=$@
@@ -99,8 +99,8 @@ ${CHIP_LIST}:
 # test #
 ########
 
-edit:
-	@vim ${PLATFORM_XML_FILE}
+edit_xml:
+	@${PYTHON3_CMD} ${RVX_DEVKIT_HOME}/util/run_xml_gui.py ${PLATFORM_XML_FILE} -name ${PLATFORM_NAME} --detach
 
 test: test_rtl_app
 
